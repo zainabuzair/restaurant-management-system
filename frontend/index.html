@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BistroPulse — Restaurant Management System</title>
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark">BP</span>
+      <div>
+        <strong>BistroPulse RMS</strong>
+        <small>Restaurant Operations &amp; Ordering</small>
+      </div>
+    </div>
+    <nav class="nav-links" id="navLinks">
+      <button class="nav-btn active" data-section="dashboard">Dashboard</button>
+      <button class="nav-btn" data-section="menu">Menu CRUD</button>
+      <button class="nav-btn" data-section="orders">Orders &amp; Pay</button>
+      <button class="nav-btn admin-only hidden" data-section="users">Users (RBAC)</button>
+    </nav>
+    <div class="auth-controls" id="authControls">
+      <button id="openAuthBtn" class="btn btn-primary">Sign In / Register</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Toast -->
+    <div id="toast" class="toast hidden" role="status"></div>
+
+    <!-- DASHBOARD SECTION -->
+    <section id="section-dashboard" class="section active">
+      <div class="section-header">
+        <div>
+          <h1>Operations Dashboard</h1>
+          <p class="muted">Real-time KPIs, search, filters, and recent audit activity.</p>
+        </div>
+        <button id="refreshDashBtn" class="btn btn-secondary">Refresh</button>
+      </div>
+
+      <div class="stats-grid" id="statsGrid">
+        <div class="stat-card"><span>Total Revenue</span><strong id="statRevenue">$0.00</strong></div>
+        <div class="stat-card"><span>Total Orders</span><strong id="statOrders">0</strong></div>
+        <div class="stat-card"><span>Pending Orders</span><strong id="statPending">0</strong></div>
+        <div class="stat-card"><span>Menu Dishes</span><strong id="statDishes">0</strong></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2>Recent Activity</h2>
+          <input id="activitySearch" type="search" class="input" placeholder="Filter activity log..." />
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Time</th><th>Actor</th><th>Action</th><th>Entity</th><th>Details</th></tr>
+            </thead>
+            <tbody id="activityTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- MENU CRUD SECTION -->
+    <section id="section-menu" class="section">
+      <div class="section-header">
+        <div>
+          <h1>Menu Management</h1>
+          <p class="muted">Search, filter, paginate, upload dish photos, and manage CRUD.</p>
+        </div>
+        <button id="openCreateDishBtn" class="btn btn-primary staff-only hidden">+ Add Dish</button>
+      </div>
+
+      <div class="toolbar">
+        <input id="menuSearch" type="search" class="input" placeholder="Search dishes..." />
+        <select id="menuCategoryFilter" class="input">
+          <option value="">All Categories</option>
+          <option value="Appetizers">Appetizers</option>
+          <option value="Mains">Mains</option>
+          <option value="Desserts">Desserts</option>
+          <option value="Beverages">Beverages</option>
+          <option value="Specials">Specials</option>
+        </select>
+        <select id="menuAvailFilter" class="input">
+          <option value="">All Availability</option>
+          <option value="1">Available</option>
+          <option value="0">Unavailable</option>
+        </select>
+      </div>
+
+      <div class="menu-grid" id="menuGrid"></div>
+      <div class="pagination" id="menuPagination"></div>
+    </section>
+
+    <!-- ORDERS & MOCK PAYMENT SECTION -->
+    <section id="section-orders" class="section">
+      <div class="section-header">
+        <div>
+          <h1>Orders &amp; Mock Checkout</h1>
+          <p class="muted">Track orders, update kitchen statuses, and simulate payments.</p>
+        </div>
+        <button id="openCreateOrderBtn" class="btn btn-primary auth-only hidden">+ New Order</button>
+      </div>
+
+      <div class="toolbar">
+        <input id="orderSearch" type="search" class="input" placeholder="Search order # or customer..." />
+        <select id="orderStatusFilter" class="input">
+          <option value="">All Statuses</option>
+          <option value="pending">Pending</option>
+          <option value="preparing">Preparing</option>
+          <option value="ready">Ready</option>
+          <option value="completed">Completed</option>
+          <option value="cancelled">Cancelled</option>
+        </select>
+      </div>
+
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Order #</th><th>Customer</th><th>Type</th><th>Total</th>
+                <th>Status</th><th>Payment</th><th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="ordersTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="pagination" id="ordersPagination"></div>
+    </section>
+
+    <!-- ADMIN RBAC USERS SECTION -->
+    <section id="section-users" class="section">
+      <div class="section-header">
+        <div>
+          <h1>User &amp; Role Management</h1>
+          <p class="muted">Admin-only RBAC controls.</p>
+        </div>
+      </div>
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th>Action</th></tr>
+            </thead>
+            <tbody id="usersTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- AUTH MODAL -->
+  <div id="authModal" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="authModalTitle">Sign In</h2>
+        <button class="close-btn" data-close="authModal">&times;</button>
+      </div>
+      <div class="tabs">
+        <button id="tabLogin" class="tab active">Login</button>
+        <button id="tabRegister" class="tab">Register</button>
+      </div>
+      <form id="authForm">
+        <div id="registerNameGroup" class="form-group hidden">
+          <label>Full Name</label>
+          <input type="text" name="name" class="input" placeholder="Jane Doe" />
+        </div>
+        <div class="form-group">
+          <label>Email</label>
+          <input type="email" name="email" class="input" required placeholder="admin@bistropulse.local" />
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" name="password" class="input" required placeholder="Min 8 chars, Aa1" />
+        </div>
+        <button type="submit" class="btn btn-primary full-width" id="authSubmitBtn">Sign In</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- DISH MODAL (CREATE / EDIT + UPLOAD) -->
+  <div id="dishModal" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="dishModalTitle">Add Dish</h2>
+        <button class="close-btn" data-close="dishModal">&times;</button>
+      </div>
+      <form id="dishForm" enctype="multipart/form-data">
+        <input type="hidden" name="id" />
+        <div class="form-group">
+          <label>Dish Name</label>
+          <input type="text" name="name" class="input" required />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Category</label>
+            <select name="category" class="input" required>
+              <option value="Appetizers">Appetizers</option>
+              <option value="Mains">Mains</option>
+              <option value="Desserts">Desserts</option>
+              <option value="Beverages">Beverages</option>
+              <option value="Specials">Specials</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Price ($)</label>
+            <input type="number" step="0.01" min="0.01" name="price" class="input" required />
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Description</label>
+          <textarea name="description" class="input" rows="2"></textarea>
+        </div>
+        <div class="form-group">
+          <label>Dish Photo (JPEG, PNG, WEBP, max 5MB)</label>
+          <input type="file" name="image" accept="image/*" class="input" />
+        </div>
+        <div class="form-group">
+          <label><input type="checkbox" name="is_available" checked /> Available</label>
+        </div>
+        <button type="submit" class="btn btn-primary full-width">Save Dish</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- CREATE ORDER MODAL -->
+  <div id="orderModal" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>Place New Order</h2>
+        <button class="close-btn" data-close="orderModal">&times;</button>
+      </div>
+      <form id="orderForm">
+        <div class="form-row">
+          <div class="form-group">
+            <label>Order Type</label>
+            <select name="order_type" class="input">
+              <option value="dine_in">Dine In</option>
+              <option value="takeout">Takeout</option>
+              <option value="delivery">Delivery</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Table # (optional)</label>
+            <input type="text" name="table_number" class="input" placeholder="T-04" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Select Dish &amp; Quantity</label>
+          <div class="form-row">
+            <select id="orderDishSelect" class="input"></select>
+            <input id="orderQtyInput" type="number" min="1" max="20" value="1" class="input" style="max-width:90px" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Notes</label>
+          <input type="text" name="notes" class="input" placeholder="No onions, extra napkins..." />
+        </div>
+        <button type="submit" class="btn btn-primary full-width">Submit Order</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MOCK PAYMENT MODAL -->
+  <div id="paymentModal" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>Mock Payment Checkout</h2>
+        <button class="close-btn" data-close="paymentModal">&times;</button>
+      </div>
+      <form id="paymentForm">
+        <input type="hidden" name="order_id" />
+        <p id="paymentSummary" class="muted"></p>
+        <div class="form-group">
+          <label>Payment Method</label>
+          <select name="method" class="input">
+            <option value="mock_card">Mock Credit/Debit Card</option>
+            <option value="mock_wallet">Mock Digital Wallet</option>
+            <option value="upi_mock">Mock QR / UPI</option>
+            <option value="cash">Cash at Counter</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Card Number (Simulated)</label>
+          <input type="text" name="card_number" class="input" value="4242 4242 4242 4242" />
+        </div>
+        <div class="form-group">
+          <label><input type="checkbox" name="simulate_failure" /> Simulate Declined Payment</label>
+        </div>
+        <button type="submit" class="btn btn-primary full-width">Process Mock Payment</button>
+      </form>
+    </div>
+  </div>
+
+  <script src="/js/app.js"></script>
+</body>
+</html>
